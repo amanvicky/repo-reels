@@ -48,12 +48,19 @@ def write_captions(timeline, script, config, project_dir):
             first_t = start_abs + chunk[0]["t_ms"]
             last_word_end = start_abs + chunk[-1]["t_ms"] + 320  # readability tail
             # explicit space before each word (except the first) — libass
-            # renders karaoke words run-in otherwise ("Metajustopen-sourced")
+            # renders karaoke words run-in otherwise ("Metajustopen-sourced").
+            # Each word also scale-bounces (50->118->100) at the moment it is
+            # spoken: the word-pop that gives reel captions their snap.
             parts, prev = [], first_t
             for j, w in enumerate(chunk):
                 t = start_abs + w["t_ms"]
                 piece = w["w"] if j == 0 else " " + w["w"]
-                parts.append("{\\k%d}%s" % (max(1, (t - prev) // 10), piece))
+                rel = max(0, t - first_t)
+                pop = ("{\\k%d\\t(%d,%d,\\fscx118\\fscy118)"
+                       "\\t(%d,%d,\\fscx100\\fscy100)}"
+                       % (max(1, (t - prev) // 10), rel, rel + 110,
+                          rel + 110, rel + 200))
+                parts.append(pop + piece)
                 prev = t
             end = max(last_word_end, prev + 320)
             events.append("Dialogue: 0,%s,%s,Pop,,0,0,0,,%s"

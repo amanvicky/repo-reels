@@ -3,7 +3,7 @@
 Phase 2, Task D. The Windows Task Scheduler job (setup/setup_windows_task.py)
 runs `python pipeline/scheduler.py --tick` every 15 minutes. Each tick:
 
-1. asks the slot engine (queue.next_slot) for the next free posting slot
+1. asks the slot engine (slots.next_slot) for the next free posting slot
    (warm-up pacing, taken slots and the 2/day cap live in queue.py);
 2. decides: slot due within now -> now+15min AND a gated video ready
    (projects/<x>/output/GATE_PASS + output/post.md) -> upload; else wait;
@@ -33,7 +33,7 @@ if __name__ == "__main__":
         pass
 sys.path.insert(0, _REPO_ROOT)
 
-from pipeline import publish_youtube, queue  # swap-ready rule (spec §15)
+from pipeline import publish_youtube, slots  # swap-ready rule (spec §15)
 
 DUE_WINDOW = timedelta(minutes=15)      # a slot must start within this window to fire
 LOG_FILENAME = "published_log.json"
@@ -131,8 +131,8 @@ def tick(now, config, queue_dir, project_hint=None, force_privacy=None):
     """
     queue_dir = os.path.abspath(queue_dir)
     slots_cfg = _slots_cfg(queue_dir)
-    log = queue.load_log(os.path.join(queue_dir, LOG_FILENAME))
-    slot = queue.next_slot(now, slots_cfg, log)
+    log = slots.load_log(os.path.join(queue_dir, LOG_FILENAME))
+    slot = slots.next_slot(now, slots_cfg, log)
     slot_utc = _aware_utc(slot)
     privacy = force_privacy or config.get("yt_privacy_mode", "unlisted")
     projects_root = _projects_root(queue_dir)
@@ -166,7 +166,7 @@ def tick(now, config, queue_dir, project_hint=None, force_privacy=None):
     except Exception as exc:  # spec §10: publish failure never crashes the queue
         return {"action": "wait", "slot": slot_utc.isoformat(),
                 "detail": "upload failed, slot released to next tick: %s" % exc}
-    queue.record_published(os.path.join(queue_dir, LOG_FILENAME), entry)
+    slots.record_published(os.path.join(queue_dir, LOG_FILENAME), entry)
     return {"action": "upload", "slot": slot_utc.isoformat(),
             "detail": "uploaded %s as %s (privacy %s)"
                       % (entry["project"], video_id, privacy)}

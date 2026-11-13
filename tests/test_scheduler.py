@@ -1,6 +1,6 @@
 """Scheduler tick tests (Phase 2, Task D).
 
-pipeline.queue and pipeline.publish_youtube are MOCKED (unittest.mock) —
+pipeline.slots and pipeline.publish_youtube are MOCKED (unittest.mock) —
 offline rule: unit tests never touch Google APIs or the real slot engine.
 `now` is injected into tick() so the tests are deterministic on any machine/TZ.
 """
@@ -44,14 +44,14 @@ def _make_gated_project(tmp_path, name="demoreel"):
 
 @pytest.fixture()
 def sched():
-    """Import pipeline.scheduler with pipeline.queue / pipeline.publish_youtube mocked.
+    """Import pipeline.scheduler with pipeline.slots / pipeline.publish_youtube mocked.
 
     Mocks are installed at BOTH levels so the real modules are never loaded,
     whether or not the parallel tasks have created them yet:
       - attributes on the `pipeline` package object (what `from pipeline import x` reads)
       - sys.modules entries (import-machinery fallback)
     """
-    queue_mock = mock.MagicMock(name="pipeline.queue")
+    queue_mock = mock.MagicMock(name="pipeline.slots")
     pub_mock = mock.MagicMock(name="pipeline.publish_youtube")
     queue_mock.load_log.return_value = []
     pub_mock.parse_post_md.return_value = {"title": "demoreel — 26.5k stars",
@@ -62,7 +62,7 @@ def sched():
     try:
         with mock.patch.object(pipeline, "queue", queue_mock, create=True), \
              mock.patch.object(pipeline, "publish_youtube", pub_mock, create=True), \
-             mock.patch.dict(sys.modules, {"pipeline.queue": queue_mock,
+             mock.patch.dict(sys.modules, {"pipeline.slots": queue_mock,
                                            "pipeline.publish_youtube": pub_mock}):
             mod = importlib.import_module("pipeline.scheduler")
         yield mod, queue_mock, pub_mock
