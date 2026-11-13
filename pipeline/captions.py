@@ -1,0 +1,68 @@
+"""ASS karaoke captions: white words turn brand-cyan exactly when spoken."""
+import json
+import os
+
+
+def _ass_color(hex6):
+    # #RRGGBB -> &HAABBGGRR (ASS is BGR, alpha 00 = opaque)
+    r, g, b = hex6.lstrip("#")[0:2], hex6.lstrip("#")[2:4], hex6.lstrip("#")[4:6]
+    return "&H00%s%s%s" % (b.upper(), g.upper(), r.upper())
+
+
+def _ts(ms):
+    h, rem = divmod(int(ms), 3600000)
+    m, rem = divmod(rem, 60000)
+    s, cs = divmod(rem, 1000)
+    return "%d:%02d:%02d.%02d" % (h, m, s, cs // 10)
+
+
+MAX_WORDS_PER_EVENT = 5
+
+
+def write_captions(timeline, script, config, project_dir):
+    accent = _ass_color(config.get("accent", "#0CAFDA"))
+    header = (
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+        "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
+        "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
+        "MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Pop,Segoe UI Black,86,%s,&H00FFFFFF,&H00101014,&H00000000,"
+        "-1,0,0,0,100,100,1,0,1,7,3,2,70,70,520,1\n\n"
+        "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, "
+        "MarginV, Effect, Text\n"
+    ) % accent
+
+    events = []
+    for beat in timeline["beats"]:
+        words = beat["words"]
+        start_abs = beat["start_ms"]
+        for chunk_start in range(0, len(words), MAX_WORDS_PER_EVENT):
+            chunk = words[chunk_start:chunk_start + MAX_WORDS_PER_EVENT]
+            first_t = start_abs + chunk[0]["t_ms"]
+            last_word_end = start_abs + chunk[-1]["t_ms"] + 320  # readability tail
+            parts, prev = [], first_t
+            for w in chunk:
+                t = start_abs + w["t_ms"]
+                parts.append("{\\k%d}%s" % (max(1, (t - prev) // 10), w["w"]))
+                prev = t
+            end = max(last_word_end, prev + 320)
+            events.append("Dialogue: 0,%s,%s,Pop,,0,0,0,,%s"
+                          % (_ts(first_t), _ts(end), "".join(parts)))
+
+    path = os.path.join(project_dir, "captions.ass")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(header + "\n".join(events) + "\n")
+    return path
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--project", required=True)
+    a = ap.parse_args()
+    tl = json.load(open(os.path.join(a.project, "audio", "timeline.json"), encoding="utf-8"))
+    sc = json.load(open(os.path.join(a.project, "script.json"), encoding="utf-8"))
+    cfg = json.load(open("brand/config.json", encoding="utf-8"))
+    print(write_captions(tl, sc, cfg, a.project))
