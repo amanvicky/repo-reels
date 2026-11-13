@@ -1,0 +1,11 @@
+{
+  "channel_name": "GitGhost",
+  "handle": "@the.gitghost",
+  "yt_handle": "@thegitghost",
+  "accent": "#0CAFDA",
+  "bg": "#1C1C1A",
+  "signoff": "another find from the ghost",
+  "font_path": "C:/Windows/Fonts/SegUIBlk.ttf",
+  "watermark_path": "brand/assets/gitghost_watermark.png",
+  "outro_cta": "Follow for one killer repo every day"
+}
