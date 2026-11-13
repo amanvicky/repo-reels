@@ -24,15 +24,30 @@ random.seed(11)
 
 
 def load_ghost():
-    """Ghost mark with background removed (wordmark strip dropped)."""
-    logo = Image.open(SRC).convert("RGBA")
-    ghost = logo.crop((0, 0, logo.width, int(logo.height * 0.84)))
-    px = ghost.load()
+    """Ghost mark via cyan-pixel detection (v2 logo: outline ghost + wordmark
+    on #323232 — bbox of cyan pixels excludes the wordmark and artifacts)."""
+    img = Image.open(SRC).convert("RGB")
+    w, h = img.size
+    px = img.load()
+    xs, ys = [], []
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            r, g, b = px[x, y]
+            if b > r + 40 and g > r + 20 and b > 90:
+                xs.append(x)
+                ys.append(y)
+    if not xs:
+        raise RuntimeError("no cyan ghost pixels found in source")
+    pad = int(min(w, h) * 0.02)
+    ghost = img.crop((max(0, min(xs) - pad), max(0, min(ys) - pad),
+                      min(w, max(xs) + pad), min(h, max(ys) + pad))).convert("RGBA")
+    bg = img.getpixel((5, 5))
+    gp = ghost.load()
     for y in range(ghost.height):
         for x in range(ghost.width):
-            r, g, b, a = px[x, y]
-            if abs(r - BG[0]) <= 26 and abs(g - BG[1]) <= 26 and abs(b - BG[2]) <= 26:
-                px[x, y] = (r, g, b, 0)
+            r, g, b, a = gp[x, y]
+            if abs(r - bg[0]) <= 30 and abs(g - bg[1]) <= 30 and abs(b - bg[2]) <= 30:
+                gp[x, y] = (r, g, b, 0)
     return ghost.crop(ghost.getbbox())
 
 

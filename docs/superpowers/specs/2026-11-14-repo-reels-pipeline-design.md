@@ -269,10 +269,11 @@ is swappable by design.
   sign-off line: "another find from the ghost"
 - **Bio (both platforms):** "The ghost that finds the best GitHub repos 👻
   Daily repos + AI tools"
-- **Logo (official):** user-supplied design — cyan ghost with circuit-trace
-  tentacles + wordmark "THE GIT GHOST" (white + cyan on #1C1C1A).
-  Source: `brand/assets/gitghost_logo_original.png` (319×270 RGBA).
-  Derivatives (regenerable via `brand/assets/make_logo_variants.py`):
-  `gitghost_avatar.png` 640×640 upload-ready, `gitghost_watermark.png`
-  150×150 transparent-bg for video corner. Earlier generated spectral-green
-  ghost files kept as spares.
+- **Logo (official, v2):** user-supplied outline ghost with a git-commit graph
+  inside, lowercase "gitghost" wordmark (white on #323232, cyan #0AA1C0 accent).
+  Source: `brand/assets/gitghost_logo_v2.png` (canonical copy at
+  `gitghost_logo_original.png`). Derivatives via cyan-pixel detection
+  (`make_logo_variants.py`): `gitghost_avatar.png` 640×640 ghost-only,
+  `gitghost_watermark.png` 150×150 transparent + glow. Banner
+  (`make_banner.py`) regenerated from v2 mark. V1 tentacle design + earlier
+  spectral-green ghosts kept as spares.
