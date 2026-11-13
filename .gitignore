@@ -1,3 +1,7 @@
 secrets/
 __pycache__/
 *.pyc
+projects/*/footage/
+projects/*/audio/
+projects/*/output/
+projects/*/captions.ass
