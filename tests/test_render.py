@@ -46,7 +46,10 @@ def test_render_produces_vertical_video(tmp_path):
            "watermark_path": "brand/assets/gitghost_watermark.png",
            "font_path": "C:/Windows/Fonts/SegUIBlk.ttf"}
     (tmp_path / "brand_config.json").write_text(json.dumps(cfg))
-    script = {"beats": [{"id": "hook", "footage": "hero_stars", "camera": "punch_in"}],
+    script = {"beats": [{"id": "hook", "footage": "hero_stars", "camera": "punch_in",
+                         "narration": "This repo is huge.",
+                         "scenes": [{"type": "product", "footage": "hero_stars",
+                                     "crop": [0, 30, 540, 900]}]}],
               "repo": "https://github.com/x/y", "meta": {"stars": 1}}
     out = render(script, str(project), config_path=str(tmp_path / "brand_config.json"),
                  captions_path=str(project / "captions.ass"))

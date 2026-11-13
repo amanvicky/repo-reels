@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/meta/astryx",
   "meta": {
-    "stars": 26515,
+    "stars": 27300,
     "language": "TypeScript",
     "topic": "design-systems",
     "hook_number": "13,000 apps"
@@ -12,28 +12,44 @@
       "narration": "Meta just open-sourced the design system behind thirteen thousand apps.",
       "footage": "hero_stars",
       "camera": "punch_in",
-      "pacing": {"rate": "-8%", "pause_after_ms": 350}
+      "pacing": {"rate": "-8%", "pause_after_ms": 350},
+      "scenes": [
+        {"type": "text", "text": "META JUST OPEN-SOURCED"},
+        {"type": "product", "footage": "hero_stars", "crop": [700, 230, 380, 675]}
+      ]
     },
     {
       "id": "intro",
       "narration": "Astryx is free, MIT licensed, with one hundred fifty components.",
       "footage": "readme_scroll",
       "camera": "pan",
-      "pacing": {"rate": "+0%", "pause_after_ms": 220}
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "text", "text": "150+ COMPONENTS. FREE."},
+        {"type": "product", "footage": "readme_scroll", "crop": [20, 730, 675, 1190]}
+      ]
     },
     {
       "id": "feature_1",
       "narration": "No styling lock-in. Override with Tailwind or plain CSS.",
       "footage": "code_zoom",
       "camera": "hold",
-      "pacing": {"rate": "+0%", "pause_after_ms": 220}
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "text", "text": "NO STYLING LOCK-IN"},
+        {"type": "product", "footage": "code_zoom", "crop": [240, 420, 600, 1067]}
+      ]
     },
     {
       "id": "proof",
       "narration": "Twenty-six thousand stars on GitHub. One-point-eight thousand today alone.",
       "footage": "proof_demo",
       "camera": "pan",
-      "pacing": {"rate": "+6%", "pause_after_ms": 200}
+      "pacing": {"rate": "+6%", "pause_after_ms": 200},
+      "scenes": [
+        {"type": "stat", "number": 27300, "label": "github stars"},
+        {"type": "product", "footage": "proof_demo", "crop": [700, 500, 380, 676]}
+      ]
     },
     {
       "id": "cta",

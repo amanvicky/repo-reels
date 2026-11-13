@@ -19,7 +19,10 @@ def _ts(ms):
 MAX_WORDS_PER_EVENT = 5
 
 
-def write_captions(timeline, script, config, project_dir):
+def write_captions(timeline, script, config, project_dir, windows=None):
+    """windows: optional [(start_ms, end_ms)] — captions appear ONLY inside
+    these windows (clipped). Used by render v3 so kinetic-text scenes (which
+    already show the words big) don't double up with burned captions."""
     accent = _ass_color(config.get("accent", "#0CAFDA"))
     header = (
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n"
@@ -47,6 +50,12 @@ def write_captions(timeline, script, config, project_dir):
             chunk = words[chunk_start:chunk_start + MAX_WORDS_PER_EVENT]
             first_t = start_abs + chunk[0]["t_ms"]
             last_word_end = start_abs + chunk[-1]["t_ms"] + 320  # readability tail
+            if windows:
+                wins = [w for w in windows if w[1] > first_t and w[0] < last_word_end]
+                if not wins:
+                    continue
+                first_t = max(first_t, min(w[0] for w in wins))
+                last_word_end = min(last_word_end, max(w[1] for w in wins))
             # explicit space before each word (except the first) — libass
             # renders karaoke words run-in otherwise ("Metajustopen-sourced").
             # Each word also scale-bounces (50->118->100) at the moment it is
