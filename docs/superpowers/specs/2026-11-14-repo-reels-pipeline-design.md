@@ -263,11 +263,16 @@ is swappable by design.
   Instagram first): `@thegitghost` → `@gitghosthq` → `@gitghostdaily` →
   `@itsgitghost` (all verified free on YouTube)
 - **Identity:** faceless ghost curator — "the ghost that finds the best repos"
-- **Visuals:** dark theme (GitHub-dark ~#0D1117 base), spectral green accent
-  (~#39FFB0), Inter ExtraBold captions, ghost watermark + outro card,
+- **Visuals:** dark theme (brand black #1C1C1A), **brand cyan accent #0CAFDA**
+  (updated from initial spectral green — user supplied the official logo),
+  Inter ExtraBold captions, ghost watermark + outro card,
   sign-off line: "another find from the ghost"
 - **Bio (both platforms):** "The ghost that finds the best GitHub repos 👻
   Daily repos + AI tools"
-- **Avatar:** spectral-green ghost, dark eyes, terminal-cursor mouth, neon halo —
-  official file `brand/assets/gitghost_avatar.png` (1000×1000, regenerable via
-  `brand/assets/make_profile.py`; variants b/c kept as spares)
+- **Logo (official):** user-supplied design — cyan ghost with circuit-trace
+  tentacles + wordmark "THE GIT GHOST" (white + cyan on #1C1C1A).
+  Source: `brand/assets/gitghost_logo_original.png` (319×270 RGBA).
+  Derivatives (regenerable via `brand/assets/make_logo_variants.py`):
+  `gitghost_avatar.png` 640×640 upload-ready, `gitghost_watermark.png`
+  150×150 transparent-bg for video corner. Earlier generated spectral-green
+  ghost files kept as spares.
