@@ -1,0 +1,48 @@
+{
+  "repo": "https://github.com/meta/astryx",
+  "meta": {
+    "stars": 26515,
+    "language": "TypeScript",
+    "topic": "design-systems",
+    "hook_number": "13,000 apps"
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "narration": "Meta just open-sourced the design system behind thirteen thousand apps.",
+      "footage": "hero_stars",
+      "camera": "punch_in",
+      "pacing": {"rate": "-8%", "pause_after_ms": 350}
+    },
+    {
+      "id": "intro",
+      "narration": "Astryx is free, MIT licensed, with one hundred fifty components.",
+      "footage": "readme_scroll",
+      "camera": "pan",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220}
+    },
+    {
+      "id": "feature_1",
+      "narration": "No styling lock-in. Override with Tailwind or plain CSS.",
+      "footage": "code_zoom",
+      "camera": "hold",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220}
+    },
+    {
+      "id": "proof",
+      "narration": "Twenty-six thousand stars on GitHub. One-point-eight thousand today alone.",
+      "footage": "proof_demo",
+      "camera": "pan",
+      "pacing": {"rate": "+6%", "pause_after_ms": 200}
+    },
+    {
+      "id": "cta",
+      "narration": "Save this before your next project. Follow for daily repos.",
+      "footage": "outro",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 0}
+    }
+  ],
+  "cta_text": "Follow for one killer repo every day",
+  "caption_style": "word_pop"
+}

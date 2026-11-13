@@ -20,7 +20,10 @@ def _wait(page, ms):
 def _record(page, url, seconds, motion):
     """Drive the page for `seconds` while the context records; return webm path."""
     page.goto(url, wait_until="domcontentloaded", timeout=30000)
-    page.emulate_media(color_scheme="dark")
+    # settle: images/fonts/layout finish before the motion loop — the first
+    # ~1.2s of the recording is this load tail; render.py trims it.
+    page.wait_for_load_state("load", timeout=15000)
+    page.wait_for_timeout(800)
     deadline = time.time() + seconds
     while time.time() < deadline:
         motion(page)
@@ -84,7 +87,10 @@ def _screenshot_fallback(page, url, name, project_dir):
 def capture_all(script, project_dir):
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        # colorScheme at CONTEXT level: every page paints dark from first frame
+        # (GitHub honors prefers-color-scheme when logged out).
         ctx = browser.new_context(viewport=VIEWPORT,
+                                  color_scheme="dark",
                                   record_video_size={"width": 1080, "height": 1920},
                                   record_video_dir=os.path.join(project_dir, "footage"),
                                   user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64)")

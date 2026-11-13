@@ -57,13 +57,23 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
     make_outro(config, outro_png)
 
     # 1) per-beat normalized segment (mp4, exact duration, CFR)
+    # Segment k spans exactly its timeline slot (start_k -> start_{k+1}); the
+    # last beat carries the +0.4s tail. This keeps video, audio (adelay) and
+    # burned captions on ONE timeline — no cumulative drift. The pause after
+    # each beat's voice plays out inside its own segment, like a human cut.
+    starts = [b["start_ms"] for b in tl["beats"]]
+    total_ms = tl["total_ms"]
     seg_paths = []
     for i, beat in enumerate(tl["beats"]):
-        dur_s = beat["duration_ms"] / 1000.0 + 0.35  # breathing room incl. pause
+        if i + 1 < len(tl["beats"]):
+            seg_ms = starts[i + 1] - starts[i]
+        else:
+            seg_ms = (total_ms + 400) - starts[i]
+        dur_s = seg_ms / 1000.0
         seg = os.path.join(out_dir, "seg_%02d.mp4" % i)
         script_beat = next(b for b in script["beats"] if b["id"] == beat["id"])
         if script_beat["footage"] == "outro":
-            _run(["ffmpeg", "-y", "-v", "quiet", "-loop", "1", "-i", outro_png,
+            _run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", outro_png,
                   "-t", "%.2f" % dur_s, "-r", str(FPS),
                   "-vf", "scale=%d:%d" % (W, H),
                   "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", seg])
@@ -71,19 +81,24 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
             footage = os.path.join(project_dir, "footage",
                                    script_beat["footage"] + ".webm")
             vf = _camera_filter(script_beat["camera"], dur_s)
-            _run(["ffmpeg", "-y", "-v", "quiet", "-i", footage,
+            # skip the page-load tail at the start of every capture (capture.py
+            # settles the page for ~1s before motion; trim 1.2s to be safe —
+            # DURATIONS there are sized so slot + 1.2 always fits the clip)
+            _run(["ffmpeg", "-y", "-v", "error", "-ss", "1.2", "-i", footage,
                   "-t", "%.2f" % dur_s, "-vf", vf,
                   "-r", str(FPS), "-an",
                   "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast", seg])
         seg_paths.append(seg)
 
     # 2) concat beats
+    # NB: the concat demuxer resolves relative paths against the LIST FILE's
+    # directory, so write bare filenames — segments live next to concat.txt.
     concat_list = os.path.join(out_dir, "concat.txt")
     with open(concat_list, "w", encoding="utf-8") as f:
         for s in seg_paths:
-            f.write("file '%s'\n" % s.replace("\\", "/"))
+            f.write("file '%s'\n" % os.path.basename(s))
     body = os.path.join(out_dir, "body.mp4")
-    _run(["ffmpeg", "-y", "-v", "quiet", "-f", "concat", "-safe", "0",
+    _run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0",
           "-i", concat_list, "-c", "copy", body])
 
     # 3) burn captions
@@ -92,7 +107,7 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
     # subtitles option parser, which then unescapes the colon. This also
     # covers spaces in paths (e.g. "Instagram- Videos/...").
     subbed = os.path.join(out_dir, "subbed.mp4")
-    _run(["ffmpeg", "-y", "-v", "quiet", "-i", body, "-vf",
+    _run(["ffmpeg", "-y", "-v", "error", "-i", body, "-vf",
           "subtitles='%s'" % captions_path.replace("\\", "/").replace(":", "\\:"),
           "-c:v", "libx264", "-preset", "fast", "-crf", "20",
           "-pix_fmt", "yuv420p", subbed])
@@ -113,7 +128,7 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
     mix += "".join("[a%d]" % j for j in range(n))
     mix += "amix=inputs=%d:normalize=0,alimiter=limit=0.95[aout]" % n
     voiced = os.path.join(out_dir, "voiced.mp4")
-    _run(["ffmpeg", "-y", "-v", "quiet", "-i", subbed, *amix_inputs,
+    _run(["ffmpeg", "-y", "-v", "error", "-i", subbed, *amix_inputs,
           "-filter_complex", mix, "-map", "0:v", "-map", "[aout]",
           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t",
           "%.2f" % (tl["total_ms"] / 1000.0 + 0.4), voiced])
@@ -121,7 +136,7 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
     # 5) optional music bed, ducked (spec: quiet under voice)
     final = os.path.join(out_dir, "final.mp4")
     if os.path.exists(MUSIC):
-        _run(["ffmpeg", "-y", "-v", "quiet", "-i", voiced, "-i", MUSIC,
+        _run(["ffmpeg", "-y", "-v", "error", "-i", voiced, "-i", MUSIC,
               "-filter_complex",
               "[1:a]volume=0.16,loop=loop=-1:size=2e+09[m];"
               "[0:a][m]sidechaincompress=threshold=0.05:ratio=8:attack=5:release=300[mix];"

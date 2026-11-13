@@ -28,24 +28,32 @@ def write_captions(timeline, script, config, project_dir):
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
         "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
         "MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Pop,Segoe UI Black,86,%s,&H00FFFFFF,&H00101014,&H00000000,"
-        "-1,0,0,0,100,100,1,0,1,7,3,2,70,70,520,1\n\n"
+        "Style: Pop,Segoe UI Black,76,%s,&H00FFFFFF,&H00101014,&H00000000,"
+        "-1,0,0,0,100,100,1,0,1,7,3,2,70,70,560,1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, "
         "MarginV, Effect, Text\n"
     ) % accent
 
+    # beats whose footage is the outro card skip captions (the card has its
+    # own CTA text — burning captions over it looks like a double subtitle)
+    script_beats = {b.get("id"): b for b in script.get("beats", [])}
     events = []
     for beat in timeline["beats"]:
+        if script_beats.get(beat["id"], {}).get("footage") == "outro":
+            continue
         words = beat["words"]
         start_abs = beat["start_ms"]
         for chunk_start in range(0, len(words), MAX_WORDS_PER_EVENT):
             chunk = words[chunk_start:chunk_start + MAX_WORDS_PER_EVENT]
             first_t = start_abs + chunk[0]["t_ms"]
             last_word_end = start_abs + chunk[-1]["t_ms"] + 320  # readability tail
+            # explicit space before each word (except the first) — libass
+            # renders karaoke words run-in otherwise ("Metajustopen-sourced")
             parts, prev = [], first_t
-            for w in chunk:
+            for j, w in enumerate(chunk):
                 t = start_abs + w["t_ms"]
-                parts.append("{\\k%d}%s" % (max(1, (t - prev) // 10), w["w"]))
+                piece = w["w"] if j == 0 else " " + w["w"]
+                parts.append("{\\k%d}%s" % (max(1, (t - prev) // 10), piece))
                 prev = t
             end = max(last_word_end, prev + 320)
             events.append("Dialogue: 0,%s,%s,Pop,,0,0,0,,%s"
