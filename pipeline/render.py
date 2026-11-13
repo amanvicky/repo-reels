@@ -96,7 +96,7 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
                                        sc["footage"] + ".webm")
                 scenes.product_scene(clip, footage,
                                      _clamp_crop(sc.get("crop", DEFAULT_CROP)),
-                                     dur_s)
+                                     dur_s, push=sc.get("push", 1.12))
                 caption_windows.append(
                     (seg_start_ms, seg_start_ms + int(dur_s * 1000)))
             else:  # card

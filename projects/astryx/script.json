@@ -15,7 +15,7 @@
       "pacing": {"rate": "-8%", "pause_after_ms": 350},
       "scenes": [
         {"type": "text", "text": "META JUST OPEN-SOURCED"},
-        {"type": "product", "footage": "hero_stars", "crop": [700, 230, 380, 675]}
+        {"type": "product", "footage": "hero_stars", "crop": [700, 340, 380, 676], "push": 1.5}
       ]
     },
     {
@@ -48,7 +48,7 @@
       "pacing": {"rate": "+6%", "pause_after_ms": 200},
       "scenes": [
         {"type": "stat", "number": 27300, "label": "github stars"},
-        {"type": "product", "footage": "proof_demo", "crop": [700, 500, 380, 676]}
+        {"type": "product", "footage": "hero_stars", "crop": [700, 340, 380, 676], "push": 1.45}
       ]
     },
     {

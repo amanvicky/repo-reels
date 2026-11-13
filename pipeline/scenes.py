@@ -167,7 +167,8 @@ def text_scene(out_path, dur_s, phrases, accent=(10, 161, 192)):
 
 
 def stat_scene(out_path, dur_s, number, label, accent=(10, 161, 192)):
-    """Giant count-up number + small label. number: int; label: str above."""
+    """Giant count-up number + label. Both left-anchored at computed x
+    (anchor='ma' here shifted everything left by half its width)."""
     total_frames = int(dur_s * FPS)
 
     def fmt(v):
@@ -178,38 +179,58 @@ def stat_scene(out_path, dur_s, number, label, accent=(10, 161, 192)):
             t = n / FPS
             img = _bg(t / max(dur_s, 0.01))
             d = ImageDraw.Draw(img)
-            f_label = _font(64)
-            f_num = _font(230)
-            lw = d.textlength(label.upper(), font=f_label)
-            d.text(((W - lw) / 2, 700), label.upper(), font=f_label,
-                   fill=(150, 158, 156), anchor="ma")
+            f_label = _font(80)
+            f_num_full = _font(300)
+            label_u = label.upper()
+            lw = d.textlength(label_u, font=f_label)
+            d.text(((W - lw) / 2, 640), label_u, font=f_label,
+                   fill=(170, 178, 176), anchor="la",
+                   stroke_width=2, stroke_fill=(0, 0, 0))
             grow = _ease_out(min(1.0, t / (dur_s * 0.55)))
             val = number * grow
             num = fmt(val)
+            # auto-fit: shrink so the FINAL number + star always fit the frame
+            # (stroke_width adds ~10px; keep a 60px margin)
+            f_num = f_num_full
+            fs = 300
+            star_r = int(fs * 0.62)
+            final_w = d.textlength(fmt(number), font=f_num_full) + star_r * 2 + 50
+            while final_w > 1000 and fs > 120:
+                fs -= 20
+                f_num = _font(fs)
+                star_r = int(fs * 0.62)
+                final_w = d.textlength(fmt(number), font=f_num) + star_r * 2 + 50
             nw = d.textlength(num, font=f_num)
-            star = "  ★"
-            sw = d.textlength(star, font=_font(150)) if grow >= 0.999 else 0
+            sw = star_r * 2 + 50 if grow >= 0.999 else 0
             x0 = (W - nw - sw) / 2
             color = accent if grow >= 0.999 else (245, 247, 246)
-            d.text((x0, 880), num, font=f_num, fill=color, anchor="ma")
+            d.text((x0, 810), num, font=f_num, fill=color, anchor="la",
+                   stroke_width=5, stroke_fill=(0, 0, 0))
             if grow >= 0.999:
-                d.text((x0 + nw, 920), star, font=_font(150), fill=accent,
-                       anchor="ma")
+                scx, scy = x0 + nw + 20 + star_r, 810 + int(fs * 0.52)
+                pts = []
+                for k in range(10):
+                    ang = -math.pi / 2 + k * math.pi / 5
+                    rr = star_r if k % 2 == 0 else star_r * 0.42
+                    pts.append((scx + rr * math.cos(ang), scy + rr * math.sin(ang)))
+                d.polygon(pts, fill=accent)
             yield img
     _pipe_frames(frames(), out_path, dur_s)
 
 
-def product_scene(out_path, footage, crop, dur_s, camera="push"):
+def product_scene(out_path, footage, crop, dur_s, camera="push", push=1.12):
     """Full-bleed tight crop of the capture with a slow push-in (FFmpeg side).
 
     crop: (x, y, w, h) in capture coordinates (1080x1920 page space).
+    push: max zoom of the push-in — set higher (e.g. 1.5) to land tight on a
+    detail like a star counter.
     """
     cx, cy, cw, ch = crop
     frames = max(1, int(dur_s * FPS))
     if camera == "push":
-        z = "min(1+0.12*on/%d,1.12)" % frames
+        z = "min(1+%0.2f*on/%d,%0.2f)" % (push - 1, frames, push)
     else:
-        z = "1.05"
+        z = "%0.2f" % (1 + (push - 1) * 0.4)
     vf = ("crop=%d:%d:%d:%d,fps=%d,"
           "zoompan=z='%s':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:"
           "s=%dx%d:fps=%d,"
