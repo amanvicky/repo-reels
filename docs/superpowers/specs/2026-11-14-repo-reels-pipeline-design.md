@@ -31,7 +31,8 @@ unofficial automation gets banned).
 - Real repo footage only (Playwright screen recordings); AI b-roll and avatars banned
 - Swap-ready modules: voice engine (edge-tts → ElevenLabs later) and render engine (FFmpeg → Remotion later) are replaceable without touching the rest
 - Automated quality gates replacing the human safety net
-- Works on the user's Windows PC, all local except the two platform APIs
+- Hybrid connectivity: all content-transformation steps run locally; the internet is
+  used only where irreplaceable (see §15)
 
 **Non-Goals (v1)**
 - Long-form YouTube videos (may be added after traction)
@@ -234,3 +235,23 @@ weekly metrics review — 3-second hook rate, completion, saves, shares — with
 - A fully hands-off channel can occasionally publish a mediocre video; the quality
   gate prevents *broken* videos, not mediocre ones. Weekly STRATEGY.md reviews are
   the user's lever on quality.
+
+## 15. Online vs Offline Dependency Map (decided)
+
+**Online only where irreplaceable — offline everywhere else.**
+
+Online (per video: fetch → voice → publish, three touches):
+- Repo research + trending autopilot (content lives on GitHub)
+- Playwright capture of the real repo pages
+- edge-tts voice synthesis (cloud neural voices are what make it free AND
+  human-sounding; true offline TTS fails the quality bar)
+- YouTube / Instagram publishing
+
+Offline (the entire factory):
+- Captions, rendering/editing, post text, quality gates, scheduling logic
+- All tuning and re-styling: once a project is captured, its folder is a complete
+  cache — re-renders with new fonts/colors/pacing/hooks run fully offline in minutes
+
+If the internet drops mid-pipeline: finished captures keep rendering and restyling;
+only the next fetch/voice/publish waits. If edge-tts ever breaks, the voice module
+is swappable by design.
