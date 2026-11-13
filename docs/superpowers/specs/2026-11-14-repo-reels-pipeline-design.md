@@ -255,3 +255,15 @@ Offline (the entire factory):
 If the internet drops mid-pipeline: finished captures keep rendering and restyling;
 only the next fetch/voice/publish waits. If edge-tts ever breaks, the voice module
 is swappable by design.
+
+## 16. Brand Decisions (locked)
+
+- **Channel name: GitGhost** — YouTube handle `@gitghost` (verified free),
+  Instagram `@gitghost` (backup handles if taken at creation: `@thegitghost`,
+  `@gitghost_`)
+- **Identity:** faceless ghost curator — "the ghost that finds the best repos"
+- **Visuals:** dark theme (GitHub-dark ~#0D1117 base), spectral green accent
+  (~#39FFB0), Inter ExtraBold captions, ghost watermark + outro card,
+  sign-off line: "another find from the ghost"
+- **Bio (both platforms):** "The ghost that finds the best GitHub repos 👻
+  Daily repos + AI tools"
