@@ -268,3 +268,6 @@ is swappable by design.
   sign-off line: "another find from the ghost"
 - **Bio (both platforms):** "The ghost that finds the best GitHub repos 👻
   Daily repos + AI tools"
+- **Avatar:** spectral-green ghost, dark eyes, terminal-cursor mouth, neon halo —
+  official file `brand/assets/gitghost_avatar.png` (1000×1000, regenerable via
+  `brand/assets/make_profile.py`; variants b/c kept as spares)
