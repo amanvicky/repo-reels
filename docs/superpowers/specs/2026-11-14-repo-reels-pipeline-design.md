@@ -258,9 +258,10 @@ is swappable by design.
 
 ## 16. Brand Decisions (locked)
 
-- **Channel name: GitGhost** — YouTube handle `@gitghost` (verified free),
-  Instagram `@gitghost` (backup handles if taken at creation: `@thegitghost`,
-  `@gitghost_`)
+- **Channel name: GitGhost** — display name "GitGhost" on both platforms.
+  `@gitghost` taken; handle attempt order (same on both platforms, try on
+  Instagram first): `@thegitghost` → `@gitghosthq` → `@gitghostdaily` →
+  `@itsgitghost` (all verified free on YouTube)
 - **Identity:** faceless ghost curator — "the ghost that finds the best repos"
 - **Visuals:** dark theme (GitHub-dark ~#0D1117 base), spectral green accent
   (~#39FFB0), Inter ExtraBold captions, ghost watermark + outro card,
