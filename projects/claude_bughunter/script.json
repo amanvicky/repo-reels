@@ -1,0 +1,75 @@
+{
+  "repo": "https://github.com/elementalsouls/Claude-BugHunter",
+  "meta": {
+    "stars": 25696,
+    "language": "Python",
+    "topic": "bugbounty",
+    "hook_number": "85 skills"
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "narration": "Twenty-five thousand devs gave Claude a hacker skill tree.",
+      "footage": "hero_stars",
+      "camera": "punch_in",
+      "pacing": {"rate": "-8%", "pause_after_ms": 350},
+      "scenes": [
+        {"type": "text", "text": "CLAUDE GOT TEETH"},
+        {"type": "product", "footage": "hero_stars", "crop": [745, 265, 324, 576], "push": 1.25}
+      ]
+    },
+    {
+      "id": "intro",
+      "narration": "Claude-BugHunter distills 681 disclosed HackerOne reports into 85 skills.",
+      "footage": "readme_scroll",
+      "camera": "pan",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "text", "text": "681 REPORTS. 85 SKILLS."},
+        {"type": "product", "footage": "readme_scroll", "crop": [0, 596, 745, 1324], "push": 1.1}
+      ]
+    },
+    {
+      "id": "feature_1",
+      "narration": "Skills, commands, engine folders. Even a cbh command runner.",
+      "footage": "code_zoom",
+      "camera": "hold",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "text", "text": "SKILLS. COMMANDS. ENGINE."},
+        {"type": "product", "footage": "code_zoom", "crop": [0, 340, 745, 1320], "push": 1.2}
+      ]
+    },
+    {
+      "id": "feature_2",
+      "narration": "Every pattern cites real reports. 433 individually auditable.",
+      "footage": "proof_demo",
+      "camera": "pan",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "text", "text": "CITED AND AUDITABLE"},
+        {"type": "product", "footage": "proof_demo", "crop": [20, 631, 725, 1289], "push": 1.15}
+      ]
+    },
+    {
+      "id": "proof",
+      "narration": "Twenty-five thousand six hundred ninety-six stars in under seven months.",
+      "footage": "proof_demo",
+      "camera": "pan",
+      "pacing": {"rate": "+6%", "pause_after_ms": 200},
+      "scenes": [
+        {"type": "stat", "number": 25696, "label": "github stars"},
+        {"type": "product", "footage": "hero_stars", "crop": [745, 700, 324, 576], "push": 1.4}
+      ]
+    },
+    {
+      "id": "cta",
+      "narration": "Save this before your next hunt. It's free and MIT licensed.",
+      "footage": "outro",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 0}
+    }
+  ],
+  "cta_text": "Follow for one killer repo every day",
+  "caption_style": "word_pop"
+}

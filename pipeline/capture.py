@@ -17,19 +17,37 @@ def _wait(page, ms):
     page.wait_for_timeout(ms)
 
 
+def _prime(page):
+    """Sweep the page once so lazy sidebar sections mount and FILL — GitHub
+    renders them as skeleton bars when they first scroll into view, and the
+    bars populate only after a round trip. Sweep bottom, settle, back to top
+    so the recorded motion starts on a fully populated page."""
+    height = page.evaluate("document.body.scrollHeight")
+    for i in range(1, 7):
+        page.evaluate("window.scrollTo(0, %d)" % int(height * i / 6))
+        page.wait_for_timeout(350)
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(1500)
+
+
 def _record(page, url, seconds, motion):
-    """Drive the page for `seconds` while the context records; return webm path."""
+    """Drive the page for `seconds` while the context records.
+
+    Returns (webm path, trim seconds): the recording starts at page creation,
+    so everything before the primed, settled page (navigation, load tail,
+    priming sweep) must be skipped by the renderer."""
     page.goto(url, wait_until="domcontentloaded", timeout=30000)
-    # settle: images/fonts/layout finish before the motion loop — the first
-    # ~1.2s of the recording is this load tail; render.py trims it.
+    # settle: images/fonts/layout finish before any motion
     page.wait_for_load_state("load", timeout=15000)
     page.wait_for_timeout(800)
+    _prime(page)
+    trim_s = page.evaluate("performance.now()") / 1000.0 + 0.5
     deadline = time.time() + seconds
     while time.time() < deadline:
         motion(page)
     video = page.video
     page.close()  # finalize this page's recording; context stays open for other clips
-    return video.path()
+    return video.path(), trim_s
 
 
 def record_clips(page, script, project_dir):
@@ -42,8 +60,12 @@ def record_clips(page, script, project_dir):
             needed.append(f)
     url = script["repo"]
     out = {}
+    trims = {}
     motions = {
-        "hero_stars": lambda p: (_wait(p, 700), p.mouse.wheel(0, 40), _wait(p, 700)),
+        # hero holds the About sidebar (star counter) — no wheel: any scroll
+        # drifts the rows under the fixed crop edges mid-scene; the push-in
+        # carries the motion instead.
+        "hero_stars": lambda p: _wait(p, 700),
         "readme_scroll": lambda p: (_wait(p, 500), p.mouse.wheel(0, 260)),
         "code_zoom": lambda p: (_wait(p, 900), p.mouse.wheel(0, 140)),
         "proof_demo": lambda p: (_wait(p, 600), p.mouse.wheel(0, 180)),
@@ -52,16 +74,17 @@ def record_clips(page, script, project_dir):
         # fresh page per clip so each webm covers exactly one motion script
         page2 = page.context.new_page()
         try:
-            raw = _record(page2, url, DURATIONS.get(name, 8), motions[name])
+            raw, trim_s = _record(page2, url, DURATIONS.get(name, 8), motions[name])
             dest = os.path.abspath(os.path.join(project_dir, "footage", name + ".webm"))
             os.replace(raw, dest)
             out[name] = dest
+            trims[name] = round(trim_s, 2)
         except Exception as e:
             print("capture fallback (screenshots) for %s: %s" % (name, e))
             out[name] = _screenshot_fallback(page2, url, name, project_dir)
         finally:
             page2.close()
-    meta = {"clips": out, "viewport": VIEWPORT}
+    meta = {"clips": out, "trim_s": trims, "viewport": VIEWPORT}
     with open(os.path.join(project_dir, "footage", "capture_meta.json"), "w") as f:
         json.dump(meta, f, indent=2)
     return out

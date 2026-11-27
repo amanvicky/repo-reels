@@ -34,6 +34,22 @@ def _ease_out(t):
     return 1 - (1 - t) ** 3
 
 
+_NOISE = None
+
+
+def _noise_rgb():
+    """Deterministic monochrome noise layer — 2.5% blend into the gradient
+    kills the banding that dark radial glows show on flat phone screens."""
+    global _NOISE
+    if _NOISE is None:
+        import random
+        rng = random.Random(7)
+        tile = Image.new("L", (512, 512))
+        tile.putdata([rng.randint(0, 255) for _ in range(512 * 512)])
+        _NOISE = tile.resize((W, H), Image.NEAREST).convert("RGB")
+    return _NOISE
+
+
 def _bg(t01, accent=(10, 161, 192)):
     """Dark vertical gradient + faint drifting grid + corner glow."""
     img = Image.new("RGB", (W, H))
@@ -43,6 +59,7 @@ def _bg(t01, accent=(10, 161, 192)):
         px_row = tuple(int(BG_TOP[i] + (BG_BOT[i] - BG_TOP[i]) * f) for i in range(3))
         for x in range(W):
             px[x, y] = px_row
+    img = Image.blend(img, _noise_rgb(), 0.025)
     d = ImageDraw.Draw(img, "RGBA")
     # drifting dot grid
     off = int(t01 * 60) % 90
@@ -218,12 +235,150 @@ def stat_scene(out_path, dur_s, number, label, accent=(10, 161, 192)):
     _pipe_frames(frames(), out_path, dur_s)
 
 
-def product_scene(out_path, footage, crop, dur_s, camera="push", push=1.12):
+def logo_scene(out_path, dur_s, config, accent=(10, 161, 192)):
+    """Brand logo card: ghost mark scales/fades in over the dark gradient,
+    channel name + accent underline follow. The channel's title card."""
+    total_frames = int(dur_s * FPS)
+    name = config.get("channel_name", "GitGhost")
+    wm_path = config.get("watermark_path")
+    mark = None
+    if wm_path and os.path.exists(wm_path):
+        mark = Image.open(wm_path).convert("RGBA")
+
+    def _alpha(img_rgba, factor):
+        a = img_rgba.getchannel("A").point(lambda v: int(v * factor))
+        out = img_rgba.copy()
+        out.putalpha(a)
+        return out
+
+    def frames():
+        for n in range(total_frames):
+            t = n / FPS
+            img = _bg(t / max(dur_s, 0.01), accent=accent).convert("RGBA")
+            # breathing accent glow behind the mark
+            pulse = 30 + int(14 * math.sin(t * 2.4))
+            glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            gd = ImageDraw.Draw(glow)
+            gd.ellipse((W / 2 - 430, H * 0.34 - 430, W / 2 + 430, H * 0.34 + 430),
+                       fill=accent + (pulse,))
+            glow = glow.filter(ImageFilter.GaussianBlur(120))
+            img = Image.alpha_composite(img, glow)
+            # ghost mark pops in fast; name follows early so the card reads
+            # even on a ~1.8s beat (critic: wordmark was invisible at 1.5s)
+            e_mark = _ease_out(min(1.0, t / 0.6))
+            if mark is not None and e_mark > 0:
+                side = int(W * (0.40 + 0.05 * e_mark))
+                m = _alpha(mark.resize((side, side), Image.LANCZOS), e_mark)
+                img.alpha_composite(m, (int(W / 2 - side / 2),
+                                        int(H * 0.34 - side / 2)))
+            # channel name fades in while the mark settles
+            e_name = _ease_out(min(1.0, max(0.0, (t - 0.35) / 0.35)))
+            if e_name > 0:
+                layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                ld = ImageDraw.Draw(layer)
+                f = _font(124)
+                lw = ld.textlength(name, font=f)
+                ld.text(((W - lw) / 2 - 3, H * 0.56 + 4), name, font=f,
+                        fill=(0, 0, 0, int(200 * e_name)))
+                ld.text(((W - lw) / 2, H * 0.56), name, font=f,
+                        fill=(245, 247, 246, int(255 * e_name)))
+                # accent underline sweeps out under the name
+                uw = lw * e_name
+                ld.rectangle(((W - uw) / 2, H * 0.56 + 150,
+                              (W + uw) / 2, H * 0.56 + 158), fill=accent + (230,))
+                img = Image.alpha_composite(img, layer)
+            yield img.convert("RGB")
+    _pipe_frames(frames(), out_path, dur_s)
+
+
+def ghost_scene(out_path, dur_s, pose="hover", scale=1.0, accent=(10, 161, 192)):
+    """Ghost cameo — drawn, never generated: a spectral blob with two oval
+    eyes and an idle bob. Simple geometry keeps him perfectly on-model.
+
+    Poses:
+      enter - rises into frame, then hovers
+      hover - centered idle bob
+      watch - slow approach toward the camera, eyes narrow (creepy)
+      exit  - drifts up and away, leaving the frame empty
+      peek  - only the top of his head and eyes rise past the bottom edge
+    """
+    total_frames = int(dur_s * FPS)
+    BODY = (238, 246, 250)
+    EYE = (16, 20, 26)
+
+    def frames():
+        for n in range(total_frames):
+            t = n / FPS
+            u = t / max(dur_s, 0.01)
+            img = _bg(u, accent=accent).convert("RGBA")
+            bw, bh = int(300 * scale), int(380 * scale)
+            bob = math.sin(t * 2 * math.pi / 2.6) * 12 * scale
+            cx = W / 2
+            base_y = H * 0.46 + bob
+            if pose == "enter":
+                base_y += (1 - _ease_out(min(1.0, u / 0.42))) * H * 0.62
+            elif pose == "watch":
+                grow = 1.0 + 0.18 * u
+                bw, bh = int(bw * grow), int(bh * grow)
+            elif pose == "exit":
+                base_y -= (min(1.0, u / 0.9) ** 2) * H * 0.8
+            elif pose == "peek":
+                base_y = H + bh * 0.62 - _ease_out(min(1.0, u / 0.9)) * bh * 0.72
+
+            # soft spectral glow behind him (faint when peeking — less reveal)
+            glow_a = 46 if pose != "peek" else 22
+            glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            gd = ImageDraw.Draw(glow)
+            gr = int(max(bw, bh) * 1.25)
+            gd.ellipse((cx - gr, base_y - bh * 0.45 - gr,
+                        cx + gr, base_y - bh * 0.45 + gr),
+                       fill=accent + (glow_a,))
+            glow = glow.filter(ImageFilter.GaussianBlur(110))
+            img = Image.alpha_composite(img, glow)
+
+            body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            bd = ImageDraw.Draw(body)
+            left, right = cx - bw / 2, cx + bw / 2
+            head_top = base_y - bh
+            # head dome
+            bd.ellipse((left, head_top, right, head_top + bw), fill=BODY + (235,))
+            # torso down to the skirt line
+            bd.rectangle((left, head_top + bw / 2, right, base_y),
+                         fill=BODY + (235,))
+            # wavy skirt: three wide overlapping scallops — the horizontal
+            # overlap keeps the hem continuous (no tonal seam between shapes)
+            sk = int(bh * 0.16)
+            ov = int(bw * 0.06)
+            for i in range(3):
+                sw = bw / 3.0
+                x0 = left + i * sw
+                bd.ellipse((x0 - ov, base_y - int(sk * 0.8),
+                            x0 + sw + ov, base_y + int(sk * 1.15)),
+                           fill=BODY + (235,))
+            # eyes: vertical ovals; blink on a 3.4s cycle, narrow on watch
+            narrow = 0.72 if pose == "watch" else 1.0
+            blink = (t % 3.4) < 0.12
+            eye_h = int((10 if blink else 54) * scale * narrow)
+            ew = int(30 * scale)
+            for sx in (-1, 1):
+                ex = cx + sx * int(bw * 0.20) - ew / 2
+                ey = base_y - bh * 0.44
+                bd.ellipse((ex, ey - eye_h / 2, ex + ew, ey + eye_h / 2),
+                           fill=EYE + (255,))
+            img = Image.alpha_composite(img, body)
+            yield img.convert("RGB")
+    _pipe_frames(frames(), out_path, dur_s)
+
+
+def product_scene(out_path, footage, crop, dur_s, camera="push", push=1.12,
+                  trim_s=1.2):
     """Full-bleed tight crop of the capture with a slow push-in (FFmpeg side).
 
     crop: (x, y, w, h) in capture coordinates (1080x1920 page space).
     push: max zoom of the push-in — set higher (e.g. 1.5) to land tight on a
     detail like a star counter.
+    trim_s: seconds of the capture to skip (nav + load tail + priming sweep,
+    written by capture.py into footage/capture_meta.json).
     """
     cx, cy, cw, ch = crop
     frames = max(1, int(dur_s * FPS))
@@ -236,7 +391,8 @@ def product_scene(out_path, footage, crop, dur_s, camera="push", push=1.12):
           "s=%dx%d:fps=%d,"
           "eq=contrast=1.06:saturation=1.14,format=yuv420p"
           % (cw, ch, cx, cy, FPS, z, W, H, FPS))
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.2", "-i", footage,
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "%.2f" % trim_s,
+                    "-i", footage,
                     "-vf", vf, "-t", "%.2f" % dur_s, "-r", str(FPS), "-an",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "fast",
                     out_path], check=True,

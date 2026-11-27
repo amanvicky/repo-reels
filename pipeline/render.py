@@ -64,6 +64,15 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
     starts = [b["start_ms"] for b in tl["beats"]]
     total_ms = tl["total_ms"]
 
+    # per-clip skip offsets written by capture (nav + load + priming sweep)
+    trims = {}
+    meta_path = os.path.join(project_dir, "footage", "capture_meta.json")
+    if os.path.exists(meta_path):
+        try:
+            trims = json.load(open(meta_path, encoding="utf-8")).get("trim_s", {})
+        except (OSError, ValueError):
+            trims = {}
+
     # 1) plan scenes + slot split; collect caption windows
     plan = []            # (clip_path, scene_meta)
     caption_windows = []
@@ -88,6 +97,17 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
                 scenes.text_scene(clip, dur_s,
                                   [{"text": sc["text"], "start": 0.0,
                                     "accent": True}], accent=accent)
+            elif stype == "statement":
+                scenes.text_scene(clip, dur_s,
+                                  [{"text": sc["text"], "start": 0.0,
+                                    "accent": True}], accent=accent)
+            elif stype == "logo":
+                scenes.logo_scene(clip, dur_s, config, accent=accent)
+            elif stype == "ghost":
+                scenes.ghost_scene(clip, dur_s, pose=sc.get("pose", "hover"),
+                                   scale=sc.get("scale", 1.0), accent=accent)
+                caption_windows.append(
+                    (seg_start_ms, seg_start_ms + int(dur_s * 1000)))
             elif stype == "stat":
                 scenes.stat_scene(clip, dur_s, int(sc["number"]),
                                   sc.get("label", "github stars"), accent=accent)
@@ -96,7 +116,8 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
                                        sc["footage"] + ".webm")
                 scenes.product_scene(clip, footage,
                                      _clamp_crop(sc.get("crop", DEFAULT_CROP)),
-                                     dur_s, push=sc.get("push", 1.12))
+                                     dur_s, push=sc.get("push", 1.12),
+                                     trim_s=trims.get(sc["footage"], 1.2))
                 caption_windows.append(
                     (seg_start_ms, seg_start_ms + int(dur_s * 1000)))
             else:  # card
@@ -137,14 +158,18 @@ def render(script, project_dir, config_path="brand/config.json", captions_path=N
           "-c:v", "libx264", "-preset", "fast", "-crf", "20",
           "-pix_fmt", "yuv420p", barred])
 
-    # 5) burn captions last
+    # 5) burn captions last — only when something is captioned (intro videos
+    # with no product/ghost windows skip the pass entirely)
     # NB: single-quote the path at filtergraph level (graph parser eats a bare
     # "\" escape; the quotes let the subtitles parser unescape the colon).
     subbed = os.path.join(out_dir, "subbed.mp4")
-    _run(["ffmpeg", "-y", "-v", "error", "-i", barred, "-vf",
-          "subtitles='%s'" % captions_path.replace("\\", "/").replace(":", "\\:"),
-          "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-          "-pix_fmt", "yuv420p", subbed])
+    if caption_windows:
+        _run(["ffmpeg", "-y", "-v", "error", "-i", barred, "-vf",
+              "subtitles='%s'" % captions_path.replace("\\", "/").replace(":", "\\:"),
+              "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+              "-pix_fmt", "yuv420p", subbed])
+    else:
+        subbed = barred
 
     # 6) audio mix: beat mp3s at absolute starts (beat j = input j+1; input 0
     # is the burned video and carries no audio)

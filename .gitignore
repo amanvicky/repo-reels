@@ -5,3 +5,5 @@ projects/*/footage/
 projects/*/audio/
 projects/*/output/
 projects/*/captions.ass
+
+projects/*/tmp_frames/

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.request
 
 import edge_tts
@@ -94,20 +95,32 @@ def _concat(parts, out_path, audio_dir):
     os.remove(lst)
 
 
-def _edge_chunk(text, rate, pitch, out_path):
-    async def go():
-        com = edge_tts.Communicate(text, VOICE, rate=rate, pitch=pitch,
-                                   boundary="WordBoundary")
-        words = []
-        with open(out_path, "wb") as f:
-            async for chunk in com.stream():
-                if chunk["type"] == "audio":
-                    f.write(chunk["data"])
-                elif chunk["type"] == "WordBoundary":
-                    words.append({"w": chunk["text"],
-                                  "t_ms": int(chunk["offset"]) // 10000})
-        return words
-    return asyncio.run(go())
+def _edge_chunk(text, rate, pitch, out_path, attempts=7):
+    """Synthesize one sentence. The endpoint drops connections at random
+    (NoAudioReceived), so each attempt opens a fresh request and retries —
+    with real exponential backoff, because bursts of calls get throttled."""
+    import time
+
+    last_err = None
+    for attempt in range(attempts):
+        async def go():
+            com = edge_tts.Communicate(text, VOICE, rate=rate, pitch=pitch,
+                                       boundary="WordBoundary")
+            words = []
+            with open(out_path, "wb") as f:
+                async for chunk in com.stream():
+                    if chunk["type"] == "audio":
+                        f.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        words.append({"w": chunk["text"],
+                                      "t_ms": int(chunk["offset"]) // 10000})
+            return words
+        try:
+            return asyncio.run(go())
+        except Exception as e:  # noqa: BLE001 — retry any transport hiccup
+            last_err = e
+            time.sleep(min(1.5 * 2 ** attempt, 20.0))  # 1.5s..20s backoff
+    raise last_err
 
 
 def _eleven_chunk(text, out_path):
@@ -151,6 +164,7 @@ def _synth_beat(beat, audio_dir):
             w = _eleven_chunk(sent, cpath)
         else:
             rate, pitch = _varied(base_rate, bid, i)
+            time.sleep(0.6)  # pace the endpoint — bursts get throttled
             w = _edge_chunk(sent, rate, pitch, cpath)
         for word in w:
             words.append({"w": word["w"], "t_ms": cursor + word["t_ms"]})

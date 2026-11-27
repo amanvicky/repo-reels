@@ -1,0 +1,106 @@
+{
+  "kind": "intro",
+  "cta_text": "Follow for one killer repo every day",
+  "caption_style": "word_pop",
+  "beats": [
+    {
+      "id": "hook",
+      "narration": "This is GitGhost.",
+      "footage": "logo",
+      "camera": "hold",
+      "pacing": {"rate": "-8%", "pause_after_ms": 500},
+      "scenes": [{"type": "logo"}]
+    },
+    {
+      "id": "hook_2",
+      "narration": "He ships code stories while you sleep.",
+      "footage": "statement",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 220},
+      "scenes": [{"type": "statement", "text": "code stories while you sleep"}]
+    },
+    {
+      "id": "what",
+      "narration": "Every day, one real open-source repo, told like a story.",
+      "footage": "statement",
+      "camera": "hold",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "statement", "text": "one real repo, every day"},
+        {"type": "statement", "text": "told like a story"}
+      ]
+    },
+    {
+      "id": "range",
+      "narration": "Stars, forks, drama. The weird one-file wonders.",
+      "footage": "statement",
+      "camera": "hold",
+      "pacing": {"rate": "+4%", "pause_after_ms": 220},
+      "scenes": [
+        {"type": "statement", "text": "stars. forks. drama."},
+        {"type": "statement", "text": "the weird one-file wonders"}
+      ]
+    },
+    {
+      "id": "hire",
+      "narration": "And soon, a new hire joins. His name is Ghost.",
+      "footage": "ghost",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 280},
+      "scenes": [
+        {"type": "ghost", "pose": "enter", "scale": 1.35},
+        {"type": "ghost", "pose": "hover", "scale": 1.4}
+      ]
+    },
+    {
+      "id": "proof",
+      "narration": "He ships. His supervisors don't last.",
+      "footage": "ghost",
+      "camera": "hold",
+      "pacing": {"rate": "+6%", "pause_after_ms": 260},
+      "scenes": [{"type": "ghost", "pose": "watch", "scale": 1.5}]
+    },
+    {
+      "id": "audience",
+      "narration": "For developers who read changelogs for fun.",
+      "footage": "statement",
+      "camera": "hold",
+      "pacing": {"rate": "+0%", "pause_after_ms": 220},
+      "scenes": [{"type": "statement", "text": "for developers who read changelogs for fun"}]
+    },
+    {
+      "id": "callout",
+      "narration": "You know who you are.",
+      "footage": "statement",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 300},
+      "scenes": [{"type": "statement", "text": "you know who you are"}]
+    },
+    {
+      "id": "secrecy",
+      "narration": "We could tell you how. He said no.",
+      "footage": "ghost",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 320},
+      "scenes": [
+        {"type": "ghost", "pose": "exit", "scale": 1.35},
+        {"type": "statement", "text": "he said no."}
+      ]
+    },
+    {
+      "id": "cta",
+      "narration": "Follow for one killer repo every day.",
+      "footage": "outro",
+      "camera": "hold",
+      "pacing": {"rate": "-4%", "pause_after_ms": 0}
+    },
+    {
+      "id": "cta_2",
+      "narration": "Don't ask how. He's always watching.",
+      "footage": "ghost",
+      "camera": "hold",
+      "pacing": {"rate": "-8%", "pause_after_ms": 0},
+      "scenes": [{"type": "ghost", "pose": "peek", "scale": 1.25}]
+    }
+  ]
+}

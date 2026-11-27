@@ -4,6 +4,7 @@ import os
 import re
 
 ALLOWED_FOOTAGE = {"hero_stars", "readme_scroll", "code_zoom", "proof_demo", "outro"}
+INTRO_FOOTAGE = {"logo", "ghost", "statement", "outro"}
 ALLOWED_CAMERA = {"punch_in", "pan", "hold"}
 BANNED = ["game-changer", "dive in", "unleash", "revolutionize", "amazing tool",
           "in today's video", "let's explore"]
@@ -14,17 +15,24 @@ def validate_script(data: dict) -> list[str]:
     errs = []
     if not isinstance(data, dict):
         return ["script must be a JSON object"]
-    if not str(data.get("repo", "")).startswith("https://github.com/"):
-        errs.append("repo must be a https://github.com/ URL")
-    meta = data.get("meta")
-    if not isinstance(meta, dict) or "stars" not in meta:
-        errs.append("meta.stars (int) is required")
+    kind = data.get("kind", "repo")
+    if kind not in ("repo", "intro"):
+        errs.append("kind must be 'repo' or 'intro'")
+        return errs
+    footage_vocab = ALLOWED_FOOTAGE if kind == "repo" else INTRO_FOOTAGE
+    if kind == "repo":
+        if not str(data.get("repo", "")).startswith("https://github.com/"):
+            errs.append("repo must be a https://github.com/ URL")
+        meta = data.get("meta")
+        if not isinstance(meta, dict) or "stars" not in meta:
+            errs.append("meta.stars (int) is required")
+    max_beats = 8 if kind == "repo" else 12
     beats = data.get("beats")
     if not isinstance(beats, list):
-        errs.append("beats must be a list of 2-8 beats")
+        errs.append("beats must be a list of 2-%d beats" % max_beats)
         return errs
-    if not (2 <= len(beats) <= 8):
-        errs.append("beats must be a list of 2-8 beats")
+    if not (2 <= len(beats) <= max_beats):
+        errs.append("beats must be a list of 2-%d beats" % max_beats)
     ids = {b.get("id") for b in beats}
     for rid in REQUIRED_BEAT_IDS:
         if rid not in ids:
@@ -33,8 +41,8 @@ def validate_script(data: dict) -> list[str]:
         bid = b.get("id", "beat_%d" % i)
         if not b.get("narration", "").strip():
             errs.append("%s: narration is empty" % bid)
-        if b.get("footage") not in ALLOWED_FOOTAGE:
-            errs.append("%s: footage must be one of %s" % (bid, sorted(ALLOWED_FOOTAGE)))
+        if b.get("footage") not in footage_vocab:
+            errs.append("%s: footage must be one of %s" % (bid, sorted(footage_vocab)))
         if b.get("camera") not in ALLOWED_CAMERA:
             errs.append("%s: camera must be one of %s" % (bid, sorted(ALLOWED_CAMERA)))
         n = b.get("narration", "")

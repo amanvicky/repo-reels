@@ -1,6 +1,7 @@
 """ASS karaoke captions: white words turn brand-cyan exactly when spoken."""
 import json
 import os
+import re
 
 
 def _ass_color(hex6):
@@ -31,8 +32,13 @@ def write_captions(timeline, script, config, project_dir, windows=None):
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
         "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, "
         "MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Pop,Segoe UI Black,76,%s,&H00FFFFFF,&H00101014,&H00000000,"
-        "-1,0,0,0,100,100,1,0,1,7,3,2,70,70,560,1\n\n"
+        # BorderStyle=4 (libass): one semi-transparent box per line, colour
+        # from BackColour, padding = Outline. OutlineColour is fully
+        # transparent so no glyph outline is drawn on top of the scrim —
+        # without it libass stacks the box per glyph and double-darkens the
+        # seams between words.
+        "Style: Pop,Segoe UI Black,76,%s,&H00FFFFFF,&HFF101014,&HBF000000,"
+        "-1,0,0,0,100,100,1,0,4,10,0,2,70,70,560,1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, "
         "MarginV, Effect, Text\n"
     ) % accent
@@ -46,8 +52,27 @@ def write_captions(timeline, script, config, project_dir, windows=None):
             continue
         words = beat["words"]
         start_abs = beat["start_ms"]
-        for chunk_start in range(0, len(words), MAX_WORDS_PER_EVENT):
-            chunk = words[chunk_start:chunk_start + MAX_WORDS_PER_EVENT]
+        # caption events follow SENTENCE boundaries — a chip never mixes two
+        # sentences (a 5-word chunk across a sentence break reads garbled)
+        sents = [s for s in re.split(r"(?<=[.!?])\s+",
+                 script_beats.get(beat["id"], {}).get("narration", ""))
+                 if s.strip()]
+        counts = [len(s.split()) for s in sents]
+        if sum(counts) == len(words):
+            groups, wi = [], 0
+            for c in counts:
+                take = 0
+                while take < c:
+                    n = min(MAX_WORDS_PER_EVENT, c - take)
+                    groups.append(words[wi + take: wi + take + n])
+                    take += n
+                wi += c
+        else:
+            groups = [words[i:i + MAX_WORDS_PER_EVENT]
+                      for i in range(0, len(words), MAX_WORDS_PER_EVENT)]
+        for chunk in groups:
+            if not chunk:
+                continue
             first_t = start_abs + chunk[0]["t_ms"]
             last_word_end = start_abs + chunk[-1]["t_ms"] + 320  # readability tail
             if windows:
@@ -72,12 +97,19 @@ def write_captions(timeline, script, config, project_dir, windows=None):
                 parts.append(pop + piece)
                 prev = t
             end = max(last_word_end, prev + 320)
-            events.append("Dialogue: 0,%s,%s,Pop,,0,0,0,,%s"
-                          % (_ts(first_t), _ts(end), "".join(parts)))
+            events.append([first_t, end, "".join(parts)])
+
+    # readability tails must never overlap the next caption event, or two
+    # captions draw on top of each other (word jumble)
+    for a, b in zip(events, events[1:]):
+        if a[1] > b[0]:
+            a[1] = b[0]
 
     path = os.path.join(project_dir, "captions.ass")
     with open(path, "w", encoding="utf-8") as f:
-        f.write(header + "\n".join(events) + "\n")
+        f.write(header + "\n".join("Dialogue: 0,%s,%s,Pop,,0,0,0,,%s"
+                                   % (_ts(st), _ts(en), line)
+                                   for st, en, line in events) + "\n")
     return path
 
 

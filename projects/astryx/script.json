@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/meta/astryx",
   "meta": {
-    "stars": 27300,
+    "stars": 33500,
     "language": "TypeScript",
     "topic": "design-systems",
     "hook_number": "13,000 apps"
@@ -15,7 +15,7 @@
       "pacing": {"rate": "-8%", "pause_after_ms": 350},
       "scenes": [
         {"type": "text", "text": "META JUST OPEN-SOURCED"},
-        {"type": "product", "footage": "hero_stars", "crop": [700, 340, 380, 676], "push": 1.5}
+        {"type": "product", "footage": "hero_stars", "crop": [725, 417, 344, 612], "push": 1.2}
       ]
     },
     {
@@ -37,18 +37,18 @@
       "pacing": {"rate": "+0%", "pause_after_ms": 220},
       "scenes": [
         {"type": "text", "text": "NO STYLING LOCK-IN"},
-        {"type": "product", "footage": "code_zoom", "crop": [240, 420, 600, 1067]}
+        {"type": "product", "footage": "code_zoom", "crop": [200, 445, 762, 1355]}
       ]
     },
     {
       "id": "proof",
-      "narration": "Twenty-six thousand stars on GitHub. One-point-eight thousand today alone.",
+      "narration": "Thirty-three thousand stars on GitHub. One-point-eight thousand today alone.",
       "footage": "proof_demo",
       "camera": "pan",
       "pacing": {"rate": "+6%", "pause_after_ms": 200},
       "scenes": [
-        {"type": "stat", "number": 27300, "label": "github stars"},
-        {"type": "product", "footage": "hero_stars", "crop": [700, 340, 380, 676], "push": 1.45}
+        {"type": "stat", "number": 33500, "label": "github stars"},
+        {"type": "product", "footage": "hero_stars", "crop": [725, 417, 344, 612], "push": 1.2}
       ]
     },
     {
