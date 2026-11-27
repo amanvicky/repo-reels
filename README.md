@@ -96,7 +96,7 @@ tagged CONFIRMED / CONSENSUS / SPECULATION). Everything is routed by the
 ## Quick start
 
 ```bash
-git clone https://github.com/YOU/repo-reels
+git clone https://github.com/amanvicky/repo-reels
 cd repo-reels
 pip install -r requirements.txt
 playwright install chromium        # real-page capture
