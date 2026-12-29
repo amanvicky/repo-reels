@@ -1,0 +1,7 @@
+# Default owner for everything in this repository.
+* @amanvicky
+
+# Security- and publishing-sensitive paths.
+/.github/ @amanvicky
+/SECURITY.md @amanvicky
+/pipeline/ @amanvicky
